@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cat vs Dog Pong</title>
+<style>
+:root{color-scheme:dark;--ink:#f8f4ed;--muted:#b9b4c5;--pink:#ff8eb5;--blue:#83d9ff}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#292443,#11101c 70%);color:var(--ink);font:16px system-ui,sans-serif;display:grid;place-items:center;padding:22px}
+main{width:min(960px,100%)}header{text-align:center;margin-bottom:18px}h1{font-size:clamp(2rem,5vw,3.3rem);margin:0;letter-spacing:-.04em}header p{color:var(--muted);margin:8px 0}
+.score{display:flex;justify-content:space-between;align-items:center;max-width:700px;margin:0 auto 12px;font-weight:800;font-size:clamp(1.2rem,3vw,2rem)}.cats{color:var(--pink)}.dogs{color:var(--blue)}
+.frame{border:1px solid #ffffff2b;border-radius:20px;padding:10px;background:#ffffff0b;box-shadow:0 22px 70px #0008}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;background:linear-gradient(90deg,#24182b,#182637);border-radius:12px;touch-action:none}
+.controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:16px 0}
+button{border:0;border-radius:999px;padding:11px 20px;font:700 1rem system-ui;cursor:pointer;background:#f8f4ed;color:#211b2c}button:hover{transform:translateY(-1px)}.help{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:.93rem}.help strong{color:var(--ink)}.hint{text-align:center;color:var(--muted);font-size:.85rem;margin-top:14px}
+@media(max-width:560px){.help{display:grid;text-align:center;gap:8px}.frame{padding:6px}}
+</style>
+</head>
+<body><main>
+<header><h1>🐱 Cat vs Dog 🐶</h1><p>The ultimate backyard rivalry. Two players, one very bouncy ball.</p></header>
+<div class="score"><span class="cats">🐱 CATS <b id="leftScore">0</b></span><span class="dogs">DOGS 🐶 <b id="rightScore">0</b></span></div>
+<div class="frame"><canvas id="game" width="960" height="540" aria-label="Pong game arena"></canvas></div>
+<div class="controls"><button id="start">▶ Start game</button><button id="reset">↻ Reset score</button></div>
+<div class="help"><span><strong class="cats">🐱 Cats:</strong> W / S keys</span><span><strong class="dogs">🐶 Dogs:</strong> ↑ / ↓ arrow keys</span><span>First to 7 points wins!</span></div>
+<p class="hint">Tip: Move your paddle to change the angle of the bounce. Play together on one keyboard!</p>
+</main>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const W=960,H=540,keys={},paddles=[{x:34,y:H/2-65,w:18,h:130,s:0},{x:W-52,y:H/2-65,w:18,h:130,s:0}];
+let ball={x:W/2,y:H/2,vx:5,vy:2.5,r:12},scores=[0,0],running=false,over=false;
+const $=id=>document.getElementById(id);
+function resetBall(dir=1){ball={x:W/2,y:H/2,vx:5.2*dir,vy:(Math.random()-.5)*5,r:12}}
+function reset(){scores=[0,0];$('leftScore').textContent='0';$('rightScore').textContent='0';paddles.forEach(p=>p.y=H/2-p.h/2);resetBall(Math.random()>.5?1:-1);over=false;running=false;$('start').textContent='▶ Start game';draw()}
+function rounded(x,y,w,h,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+function draw(){
+ctx.clearRect(0,0,W,H);
+ctx.strokeStyle='#ffffff25';ctx.lineWidth=4;ctx.setLineDash([13,17]);ctx.beginPath();ctx.moveTo(W/2,0);ctx.lineTo(W/2,H);ctx.stroke();ctx.setLineDash([]);
+ctx.fillStyle='#ffffff0b';ctx.fillRect(0,0,W,H);
+paddles.forEach((p,i)=>{rounded(p.x,p.y,p.w,p.h,9,i?'#83d9ff':'#ff8eb5');ctx.font='30px system-ui';ctx.textAlign='center';ctx.fillText(i?'🐶':'🐱',p.x+p.w/2,p.y+p.h/2+10)});
+ctx.shadowColor='#fff';ctx.shadowBlur=20;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ball.x,ball.y,ball.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+if(!running){ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='bold 30px system-ui';ctx.fillText(over?(scores[0]>scores[1]?'🐱 CATS WIN!':'🐶 DOGS WIN!'):'READY, PLAYERS?',W/2,H/2-20);ctx.font='18px system-ui';ctx.fillStyle='#d5d0df';ctx.fillText(over?'Press Reset to play again':'Press Start or Space to begin',W/2,H/2+22)}
+}
+function step(){
+if(running){
+paddles[0].s=(keys.KeyW?-1:0)+(keys.KeyS?1:0);paddles[1].s=(keys.ArrowUp?-1:0)+(keys.ArrowDown?1:0);
+paddles.forEach(p=>p.y=Math.max(0,Math.min(H-p.h,p.y+p.s*7.5)));
+ball.x+=ball.vx;ball.y+=ball.vy;
+if(ball.y<ball.r||ball.y>H-ball.r)ball.vy*=-1;
+paddles.forEach((p,i)=>{if(ball.x+ball.r>p.x&&ball.x-ball.r<p.x+p.w&&ball.y>p.y&&ball.y<p.y+p.h&&((i===0&&ball.vx<0)||(i===1&&ball.vx>0))){let offset=(ball.y-(p.y+p.h/2))/(p.h/2);ball.vx*=-1.045;ball.vy=offset*6.2;ball.x=i?p.x-ball.r:p.x+p.w+ball.r}});
+if(ball.x<-ball.r||ball.x>W+ball.r){let who=ball.x>W?0:1;scores[who]++;$('leftScore').textContent=scores[0];$('rightScore').textContent=scores[1];if(scores[who]>=7){running=false;over=true;$('start').textContent='🏆 Game over';}else resetBall(who===0?1:-1)}
+}
+draw();requestAnimationFrame(step)
+}
+window.addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','Space'].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.code==='Space'&&!running&&!over)start()});
+window.addEventListener('keyup',e=>keys[e.code]=false);
+function start(){if(over)return;running=true;$('start').textContent='⏸ Playing…'}
+$('start').addEventListener('click',()=>{if(running){running=false;$('start').textContent='▶ Resume'}else start()});
+$('reset').addEventListener('click',reset);
+draw();requestAnimationFrame(step);
+})();
+</script></body></html>
