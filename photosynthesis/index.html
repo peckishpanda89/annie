@@ -54,7 +54,7 @@ $("wv").textContent=Math.round(moist)+"%";$("wb").style.width=Math.min(100,moist
 $("ws").textContent=moist>100?"Overflow! Water is filling the pot. Roots need air, so this can drown them.":moist>p().water+22?"Soil is soggy. Stop watering and let it drain.":moist<p().water-22?"Soil is getting dry. Your plant may need a drink.":"Moisture looks good — keep it here.";
 const tooWet=moist>p().water+22,tooDry=moist<p().water-22;
 warning(moist>100?"Overwatering is harming the roots!":tooWet?"Too wet — pause watering.":tooDry?"Soil is dry — consider watering.":"Water level is healthy.",tooWet||moist>100||tooDry);
-$("dayLabel").textContent="Day "+day+" · "+(elapsed%DAY_MS<20000?"Daylight "+Math.floor((elapsed%DAY_MS)/1000)+"s":"Night "+Math.floor(((elapsed%DAY_MS)-20000)/1000)+"s");
+$("dayLabel").textContent="Day "+day+" · "+(elapsed%DAY_MS<4000?"Daylight "+Math.floor((elapsed%DAY_MS)/1000)+"s":"Night "+Math.floor(((elapsed%DAY_MS)-4000)/1000)+"s");
 $("dayProgress").style.width=((elapsed%DAY_MS)/DAY_MS*100)+"%";
 $("petLabel").textContent=petName+(sadLevel()>=2?" looks worried about "+plantName+".": " is keeping "+plantName+" company.");
 $("grave").style.display=dead?"block":"none";$("plantArea").style.display=dead?"none":"block";
