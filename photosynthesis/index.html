@@ -11,7 +11,7 @@ header{text-align:center;padding:18px;background:#f5e8ca}h1{margin:0;color:var(-
 .layout{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;padding:16px}
 .scene{min-height:410px;position:relative;overflow:hidden;border:4px solid #c4ad84;border-radius:18px;background:linear-gradient(#dcebdc 0 67%,#d8c39f 67%)}
 .window{position:absolute;left:6%;top:6%;width:43%;height:40%;border:9px solid #a77b55;border-radius:12px;background:linear-gradient(#b9d9e7,#f8eacb)}
-.sun{position:absolute;right:12%;top:12%;width:44px;height:44px;border-radius:50%;background:#f6c85f;box-shadow:0 0 25px #f6c85f}
+.sun{position:absolute;right:12%;top:12%;width:44px;height:44px;border-radius:50%;background:#f6c85f;box-shadow:0 0 25px #f6c85f;z-index:2;transition:left 1.8s ease,top 1.8s ease,opacity .5s ease}.moon{position:absolute;left:8%;top:12%;font-size:42px;opacity:0;z-index:2;transition:opacity 1s ease,left 1.8s ease,top 1.8s ease}
 .shelf{position:absolute;bottom:26%;left:4%;width:92%;height:13px;background:#a87950;border-radius:5px}
 .cat{position:absolute;right:5%;bottom:17%;font-size:70px}
 .plantArea{position:absolute;left:50%;bottom:12%;transform:translateX(-50%);text-align:center;width:200px}
@@ -26,7 +26,7 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:10px;fl
 @media(max-width:720px){body{padding:6px}.layout{grid-template-columns:1fr;padding:9px}.scene{min-height:360px}}
 </style></head>
 <body><main><header><h1>🍵 Matcha & Chlorophyll 🌿</h1><p>A cozy cat café adventure in plant science</p></header>
-<div class="layout"><section class="scene"><div class="window"><div class="sun"></div></div><div class="shelf"></div><div class="plantArea"><div class="plant" id="plant">🌿</div><div class="pot" id="pot"></div><div class="name" id="name">MINTY</div></div><div class="cat" id="cat">🐈</div><div class="caption" id="caption">A bright little café corner</div></section>
+<div class="layout"><section class="scene"><div class="window"><div class="sun" id="sun"></div><div class="moon" id="moon">🌙</div></div><div class="shelf"></div><div class="plantArea"><div class="plant" id="plant">🌿</div><div class="pot" id="pot"></div><div class="name" id="name">MINTY</div></div><div class="cat" id="cat">🐈</div><div class="caption" id="caption">A bright little café corner</div></section>
 <section class="controls">
 <div class="panel"><h2>🌱 Choose your plant</h2><div id="plants"><button data-v="mint">🌿 Mint</button><button class="alt" data-v="fern">🍃 Fern</button><button class="alt" data-v="cactus">🌵 Cactus</button></div><p>Pick a pot color</p><div id="pots"><button data-v="#c78365">Terracotta</button><button class="alt" data-v="#83a6a0">Seafoam</button><button class="alt" data-v="#d9b7c8">Rose</button></div></div>
 <div class="panel"><h2>☀️ Choose a sunny spot</h2><div id="lights"><button class="alt" data-v="low">🌥️ Shady</button><button data-v="mid">🌤️ Bright</button><button class="alt" data-v="high">☀️ Sunny</button></div><div class="meter"><div class="meterTop"><span>Sunlight</span><span id="lv">55%</span></div><div class="track"><div class="fill light" id="lb"></div></div></div><p id="ls">A bright spot is a good start.</p></div>
@@ -39,7 +39,7 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:10px;fl
 (()=>{const $=id=>document.getElementById(id);
 const species={mint:{name:"MINTY",emoji:"🌿",l:65,w:65,lt:38,wt:38,info:"Mint enjoys a bright spot and regularly moist soil. It doesn't like drying out completely."},fern:{name:"FERNIE",emoji:"🍃",l:35,w:75,lt:28,wt:28,info:"Ferns often grow on shady forest floors. They enjoy indirect light and damp soil."},cactus:{name:"PRICKLES",emoji:"🌵",l:90,w:22,lt:35,wt:30,info:"Cacti are adapted to sunny, dry places. They store water, so they need much less frequent watering."}};
 const lightVals={low:20,mid:55,high:95},waterVals={none:0,little:30,just:65,lots:100};
-let type="mint",pot="#c78365",spot="mid",drink="just",light=55,moist=65,health=100,day=0,dead=false,done=false,paused=true;
+let type="mint",pot="#c78365",spot="mid",drink="just",light=55,moist=65,health=100,day=0,dead=false,done=false,paused=true,cycling=false;
 const p=()=>species[type];
 function dialog(t,m,e,b){$("title").textContent=t;$("message").textContent=m;$("emoji").textContent=e;$("continue").textContent=b;$("overlay").style.display="flex";paused=true}
 function hide(){ $("overlay").style.display="none";paused=false}
@@ -59,6 +59,17 @@ document.querySelectorAll("#plants button").forEach(b=>b.onclick=()=>{type=b.dat
 document.querySelectorAll("#pots button").forEach(b=>b.onclick=()=>{pot=b.dataset.v;select("pots","v",pot);$("pot").style.background=pot});
 document.querySelectorAll("#lights button").forEach(b=>b.onclick=()=>{spot=b.dataset.v;light=lightVals[spot];select("lights","v",spot);render();story("<b>New spot!</b> Plants use light energy to power photosynthesis. Different plants prefer different amounts.")});
 document.querySelectorAll("#waters button").forEach(b=>b.onclick=()=>{drink=b.dataset.v;select("waters","v",drink);story("<b>Watering choice:</b> Water helps move nutrients and is also one of the ingredients plants use in photosynthesis.")});
+function runDayCycle(){
+if(paused||dead||done||cycling)return;
+cycling=true;$("advance").disabled=true;$("advance").textContent="Day in progress…";
+const sun=$("sun"),moon=$("moon");
+sun.style.opacity="1";moon.style.opacity="0";sun.style.left="8%";sun.style.top="8%";sun.style.right="auto";
+setTimeout(()=>{sun.style.left="42%";sun.style.top="2%";},100);
+setTimeout(()=>{sun.style.left="78%";sun.style.top="10%";},1900);
+setTimeout(()=>{sun.style.opacity="0";moon.style.left="78%";moon.style.top="12%";moon.style.opacity="1";$("caption").textContent="The café settles into moonlight";},3700);
+setTimeout(()=>{moon.style.left="10%";moon.style.top="8%";},5000);
+setTimeout(()=>{moon.style.opacity="0";sun.style.opacity="1";sun.style.left="auto";sun.style.right="12%";sun.style.top="12%";cycling=false;$("advance").disabled=false;advance();},6200);
+}
 function advance(){
 if(paused||dead||done)return;day++;moist=Math.max(0,Math.min(100,moist+waterVals[drink]*.48-17));
 let stress=Math.max(0,Math.abs(light-p().l)-p().lt)/28+Math.max(0,Math.abs(moist-p().w)-p().wt)/25;
@@ -70,8 +81,8 @@ if(day===1||day===3||day===5){let msgs={1:["Sunlight powers the kitchen ☀️",
 else if(day>=7){done=true;render();dialog("A thriving café plant! 🌿","You kept your plant alive for seven days! Photosynthesis uses light energy, water, and carbon dioxide to make sugar, releasing oxygen. Different plants need different amounts of light and water.","🏆","Play again")}
 else dialog("Day "+day+" complete!","Your plant's health is "+Math.round(health)+"%. Look at its soil and sunlight. Change its care before the next day if needed.","🌱","Continue");
 }
-$("advance").onclick=()=>{advance()};
-$("continue").onclick=()=>{let retry=dead||done;$("overlay").style.display="none";if(retry){type="mint";pot="#c78365";spot="mid";drink="just";light=55;select("plants","v",type);select("pots","v",pot);select("lights","v",spot);select("waters","v",drink);reset();story("<b>A fresh start!</b> Try a different combination of light and water.");dialog("Fresh start! 🌱","Your plant is ready for a new week. Choose its home, give it water, and discover what helps it thrive.","🍵","Let's grow!")}else{paused=false;if(day===0)story("<b>Day one begins!</b> Choose a light spot and watering routine, then advance the day.")}};
+$("advance").onclick=()=>{if(day===0)dialog("Ready for day one? ☀️","Press Start day one to watch the sun travel across the café sky and the moon rise. Your plant will grow through the day!","🌱","Start day one");else runDayCycle()};
+$("continue").onclick=()=>{let retry=dead||done;$("overlay").style.display="none";if(retry){type="mint";pot="#c78365";spot="mid";drink="just";light=55;select("plants","v",type);select("pots","v",pot);select("lights","v",spot);select("waters","v",drink);reset();story("<b>A fresh start!</b> Try a different combination of light and water.");dialog("Fresh start! 🌱","Your plant is ready for a new week. Choose its home, give it water, and discover what helps it thrive.","🍵","Let's grow!")}else{paused=false;if(day===0){story("<b>Day one begins!</b> The sun is rising over the café.");runDayCycle()}}};
 $("restart").onclick=()=>{type="mint";pot="#c78365";spot="mid";drink="just";light=55;select("plants","v",type);select("pots","v",pot);select("lights","v",spot);select("waters","v",drink);reset();story("<b>Welcome back!</b> Your new plant is ready.");dialog("Fresh start! 🌱","Your plant is ready. Choose its home, give it water, and discover what helps it thrive.","🍵","Let's grow!")};
 render();dialog("Welcome to the Little Plant Café!","Your mission: keep one plant alive for seven days. Give it suitable sunlight and water. Try different plants and notice how their needs change. The health bar shows how your choices are working.","🐈🍵","Meet my plant");
 })();
