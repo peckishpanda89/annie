@@ -124,7 +124,7 @@ function move(){
  let dx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),dy=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);
  if(dx||dy){let l=Math.hypot(dx,dy);player.x+=dx/l*player.speed;player.y+=dy/l*player.speed;player.dir=dx?'side':dy>0?'down':'up'}
  player.x=Math.max(58,Math.min(842,player.x));player.y=Math.max(115,Math.min(535,player.y));
- if(following){let n=npcs.find(a=>a.id===following);if(n){let d=Math.hypot(player.x-n.x,player.y-n.y);if(d>65){n.x+=(player.x-n.x)/d*1.45;n.y+=(player.y-n.y)/d*1.45}}}
+ if(following){let n=npcs.find(a=>a.id===following);if(n){let target=n.points[Math.min((questStage[following]||1)-1,2)];let d=Math.hypot(target[0]-n.x,target[1]-n.y);if(d>4){n.x+=(target[0]-n.x)/d*1.15;n.y+=(target[1]-n.y)/d*1.15}}}
 }
 function loop(){move();draw();let n=nearest();document.getElementById('prompt').textContent=n?`Press E to talk to ${n.name}`:following?'Your friend is following you ♥':'Explore the circus · Find a friend';requestAnimationFrame(loop)}loop();
 window.addEventListener('keydown',e=>{let k=e.key.length===1?e.key.toLowerCase():e.key;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();keys[k]=true;if(k==='e'||k===' '){let n=nearest();if(n)interact(n)}});window.addEventListener('keyup',e=>{let k=e.key.length===1?e.key.toLowerCase():e.key;keys[k]=false});
